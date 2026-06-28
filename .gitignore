@@ -1,0 +1,3 @@
+# Secrets are generated ON THE PI (see SETUP.md) and never stored in the repo.
+auth/authelia/secrets/
+sample-app/secrets/

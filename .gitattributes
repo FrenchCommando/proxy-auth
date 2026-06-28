@@ -1,0 +1,3 @@
+# This repo is authored on any OS but deployed to a Linux (Raspberry Pi) host.
+# Force LF on all text files so YAML / nginx configs never reach the Pi as CRLF.
+* text=auto eol=lf

@@ -1,0 +1,16 @@
+---
+# Provisioned by hand. The PASSWORD lives here (as an argon2id hash); the TOTP
+# secret lives separately in SQLite (storage backend) — two distinct stores.
+#
+# Generate the hash ON THE PI from the Authelia image (SETUP §3):
+#   docker run --rm authelia/authelia:4 authelia crypto hash generate argon2
+# Enter your password at the prompt (so plaintext never enters shell history),
+# then paste the full $argon2id$... string below.
+
+users:
+  <FILL:USERNAME>:                  # your login name, e.g. martial
+    displayname: <FILL:DISPLAY_NAME>   # e.g. Martial
+    password: "<FILL:ARGON2_HASH>"     # paste the full $argon2id$... string
+    email: <FILL:EMAIL>                # e.g. you@example.com
+    groups:
+      - admins

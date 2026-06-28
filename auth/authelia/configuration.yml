@@ -1,0 +1,50 @@
+---
+# Authelia 4.38+ config schema. Secrets are NOT here — they arrive via the
+# *_FILE env vars set in compose.yml (see build decisions §3).
+
+server:
+  address: tcp://:9091   # 4.38 form — not server.host / server.port
+
+log:
+  level: info
+
+totp:
+  issuer: <FILL:PARENT_DOMAIN>   # e.g. example.com — shown in your authenticator app
+
+authentication_backend:
+  # File backend: single user, provisioned by hand, no signup / no reset flows.
+  password_reset:
+    disable: true
+  file:
+    path: /config/users_database.yml
+
+# AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE, AUTHELIA_SESSION_SECRET_FILE and
+# AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE supply the secrets.
+
+access_control:
+  default_policy: deny
+  rules:
+    # Invariant 7: the auth portal host MUST bypass, or it deadlocks its own login.
+    - domain: <FILL:APP_HOST>   # the Authelia portal host, e.g. auth.example.com
+      policy: bypass
+    # Invariant 7: at least one two_factor rule. This is ALSO what surfaces the
+    # TOTP enrollment screen — with only one_factor rules it never offers setup.
+    - domain: <FILL:APP_HOST>   # a protected app, e.g. app.example.com
+      policy: two_factor
+
+session:
+  # Invariant 4: domain + authelia_url are ALWAYS the external public domain,
+  # never an internal name (they are browser-facing).
+  cookies:
+    - domain: <FILL:PARENT_DOMAIN>            # e.g. example.com — scopes the SSO cookie
+      authelia_url: https://<FILL:APP_HOST>   # the portal URL, e.g. https://auth.example.com
+
+storage:
+  # encryption_key comes from AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE.
+  local:
+    path: /data/db.sqlite3   # TOTP secrets live here — survive container restarts
+
+notifier:
+  # No SMTP (single user). TOTP enrollment links etc. are written to a file.
+  filesystem:
+    filename: /data/notification.txt

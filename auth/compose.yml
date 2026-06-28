@@ -1,0 +1,49 @@
+name: auth
+
+# STACK 1 — owns and CREATES the shared `proxy` network.
+#
+# Invariant 1: the ONLY published port in the whole system is the docker nginx,
+# bound to loopback. Authelia publishes nothing; it is reachable on `proxy` by
+# name. The loopback bind forces all external traffic through the native edge
+# nginx (and thus through TLS).
+
+networks:
+  proxy:
+    name: proxy
+    driver: bridge
+
+services:
+  nginx:
+    image: nginx:alpine
+    restart: unless-stopped
+    depends_on:
+      - authelia
+    ports:
+      - "127.0.0.1:8080:80"   # loopback ONLY — never 0.0.0.0 (invariant 1)
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/snippets:/etc/nginx/snippets:ro
+    networks:
+      - proxy
+
+  authelia:
+    image: authelia/authelia:4
+    restart: unless-stopped
+    expose:
+      - "9091"                # no host port — on `proxy`, reached as authelia:9091
+    volumes:
+      - ./authelia/configuration.yml:/config/configuration.yml:ro
+      - ./authelia/users_database.yml:/config/users_database.yml:ro
+      - ./authelia/secrets:/secrets:ro     # gitignored; files created on the Pi (SETUP §3)
+      - authelia-data:/data                # SQLite (TOTP) + notifications — persistent
+    environment:
+      # Secrets via *_FILE, never inline in configuration.yml (build decision §3).
+      AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE: /secrets/jwt
+      AUTHELIA_SESSION_SECRET_FILE: /secrets/session
+      AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE: /secrets/storage
+      TZ: <FILL:TZ>   # e.g. America/New_York — keep accurate; TOTP is time-based
+    networks:
+      - proxy
+
+volumes:
+  authelia-data:
